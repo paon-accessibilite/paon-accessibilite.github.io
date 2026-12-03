@@ -5,7 +5,7 @@ const applicationNames = {
     mathgiciens: /^mathgiciens[-_]/i,
     'assistant-falc': /^assistant-falc[-_]/i,
     tada: /^tada[-_]/i,
-    padaf: /^padaf[-_]/i,
+    padaf: /^(padaf|adapdf)[-_]/i,
     adavocal: /^adavocal[-_]/i,
     geomada: /^g[eé]omada[-_]/i,
     'ordi-academie': /^ordi-academie[-_]/i,
@@ -25,6 +25,7 @@ function assetPlatform(filename) {
     if (/\.(exe|msi)$/.test(name)) return 'windows';
     if (name.endsWith('.zip') && name.includes('windows')) return 'windows';
     if (name.endsWith('.apk')) return 'android';
+    if (name.endsWith('.dmg')) return 'macos';
     if (/\.(deb|appimage)$/.test(name)) return 'linux';
     return null;
 }
@@ -104,7 +105,7 @@ function renderRelease(release, assets, showAssetRelease = false) {
         const info = document.createElement('div');
         info.className = 'download-info';
         const platform = assetPlatform(asset.name);
-        if (platform) {
+        if (platform && platform !== 'macos') {
             const logo = document.createElement('img');
             logo.className = 'platform-logo';
             logo.src = `assets/platform-${platform}.svg`;
@@ -121,7 +122,9 @@ function renderRelease(release, assets, showAssetRelease = false) {
         const description = document.createElement('small');
         description.className = 'asset-name';
         description.textContent = asset.name;
-        text.append(name, description);
+        const count = document.createElement('small');
+        count.textContent = formatDownloads(asset.download_count || 0);
+        text.append(name, description, count);
         if (showAssetRelease) {
             const version = document.createElement('small');
             version.textContent = `${asset.release.name || asset.release.tag_name} · Publié le ${new Date(asset.release.published_at).toLocaleDateString('fr-FR')}`;
@@ -140,6 +143,76 @@ function renderRelease(release, assets, showAssetRelease = false) {
     return group;
 }
 
+function formatDownloads(count) {
+    return `${new Intl.NumberFormat('fr-FR').format(count)} téléchargement${count === 1 ? '' : 's'}`;
+}
+
+async function fetchAllReleases(url, signal) {
+    const releases = [];
+    let next = url;
+    while (next) {
+        const response = await fetch(next, { signal });
+        if (!response.ok) throw new Error('Releases indisponibles');
+        releases.push(...await response.json());
+        const link = response.headers.get('Link') || '';
+        next = link.match(/<([^>]+)>; rel="next"/)?.[1] || null;
+    }
+    return releases;
+}
+
+function renderDownloadStatistics(available) {
+    const details = document.createElement('details');
+    details.dataset.downloadStatistics = '';
+    const assets = available.flatMap(item => item.assets);
+    const total = assets.reduce((sum, asset) => sum + (asset.download_count || 0), 0);
+    const summary = document.createElement('summary');
+    summary.textContent = `${formatDownloads(total)} au total · Détail par version et plateforme`;
+    details.append(summary);
+    const note = document.createElement('p');
+    note.textContent = 'Comptages GitHub des fichiers actuellement publiés, toutes versions incluses, depuis leur mise en ligne. Ils incluent les téléchargements effectués directement sur GitHub.';
+    details.append(note);
+    const platforms = [
+        ['windows', 'Windows'], ['android', 'Android'],
+        ['linux', 'Linux'], ['macos', 'macOS'], [null, 'Autres'],
+    ].filter(([key]) => assets.some(asset => assetPlatform(asset.name) === key));
+    const scroll = document.createElement('div');
+    scroll.style.overflowX = 'auto';
+    scroll.tabIndex = 0;
+    scroll.setAttribute('role', 'region');
+    scroll.setAttribute('aria-label', 'Téléchargements par version et plateforme');
+    const table = document.createElement('table');
+    table.style.width = '100%';
+    const caption = document.createElement('caption');
+    caption.textContent = 'Téléchargements par version et plateforme';
+    table.append(caption);
+    const head = table.createTHead().insertRow();
+    for (const label of ['Version', ...platforms.map(([, label]) => label), 'Total']) {
+        const cell = document.createElement('th');
+        cell.scope = 'col';
+        cell.textContent = label;
+        head.append(cell);
+    }
+    const body = table.createTBody();
+    for (const item of [...available, { release: { name: 'Total' }, assets }]) {
+        const row = body.insertRow();
+        const label = document.createElement('th');
+        label.scope = 'row';
+        label.textContent = item.release.name || item.release.tag_name;
+        row.append(label);
+        for (const key of [...platforms.map(([key]) => key), 'total']) {
+            const count = item.assets
+                .filter(asset => key === 'total' || assetPlatform(asset.name) === key)
+                .reduce((sum, asset) => sum + (asset.download_count || 0), 0);
+            const cell = row.insertCell();
+            cell.textContent = new Intl.NumberFormat('fr-FR').format(count);
+            cell.style.textAlign = 'right';
+        }
+    }
+    scroll.append(table);
+    details.append(scroll);
+    return details;
+}
+
 async function loadDownloads(section) {
     const repository = applicationRepositories[section.dataset.downloadApp];
     const releasesUrl = repository ? `https://api.github.com/repos/${repository}/releases?per_page=100` : RELEASES_URL;
@@ -149,11 +222,9 @@ async function loadDownloads(section) {
     const history = section.querySelector('[data-release-history]');
     const previous = section.querySelector('[data-previous-releases]');
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000);
+    const timeout = setTimeout(() => controller.abort(), 30000);
     try {
-        const response = await fetch(releasesUrl, { signal: controller.signal });
-        if (!response.ok) throw new Error('Releases indisponibles');
-        const releases = await response.json();
+        const releases = await fetchAllReleases(releasesUrl, controller.signal);
         const matcher = applicationNames[section.dataset.downloadApp];
         const available = releases
             .filter(release => !release.draft && (!release.prerelease ||
@@ -197,6 +268,8 @@ async function loadDownloads(section) {
         current.replaceChildren(renderRelease({ name: 'Versions disponibles' }, currentGroups, true));
         previous.replaceChildren(...olderGroups);
         history.hidden = olderGroups.length === 0;
+        section.querySelector('[data-download-statistics]')?.remove();
+        history.after(renderDownloadStatistics(available));
     } catch {
         status.textContent = 'La liste des téléchargements est momentanément indisponible. Vous pouvez consulter les versions sur GitHub ci-dessous.';
     } finally {
