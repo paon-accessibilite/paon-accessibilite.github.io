@@ -147,3 +147,6 @@
 .card-mathgiciens, .app-page-mathgiciens { background: #eee5f7; }
 
 .card-assistant-falc, .app-page-assistant-falc { --paper: #e7f2ef; background: #e7f2ef; }
+
+/* Compteur de visites discret en pied de page. */
+.visit-counter { font-size: 12px; color: var(--muted); white-space: nowrap; }
