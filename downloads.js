@@ -12,6 +12,7 @@ const applicationNames = {
     clavier: /^clavier[-_]/i,
     caartable: /^caartable[-_]/i,
     classeur: /^classeur[-_]/i,
+    histoires: /^histoires[-_]/i,
     'fusion-pdf': /^fusionpdf[-_]/i,
 };
 const applicationRepositories = {
