@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <link rel="canonical" href="https://paon-accessibilite.github.io/assistant-falc.html">
         <title>Assistant FALC — Adapter des textes pour les élèves | PAON</title>
-        <meta name="description" content="Utiliser une IA locale pour rendre un texte plus facile à lire et à comprendre. Vos textes sont traités sur votre ordinateur Windows, sans accès à un serveur Internet.">
+        <meta name="description" content="Utiliser une IA locale pour rendre un texte plus facile à lire et à comprendre sur Windows ou Linux Mint.">
         <link rel="icon" href="assets/logo-paon.svg" type="image/svg+xml">
         <link rel="stylesheet" href="styles.css?v=20261124-logo">
         <script defer src="visits.js?v=20261203-1"></script>
@@ -65,15 +65,17 @@
                         <li><strong>Consignes</strong> transforme une consigne complexe en étapes à puces.</li>
                     </ul>
                     <p>Le mode Auto aide à choisir le type de texte. La classe se règle dans les paramètres. La limite est de 300 mots et 2 500 caractères par texte.</p>
-                    <p>Cliquez sur <strong>Lire</strong> sous le brouillon pour l’écouter avec une voix Windows. Cliquez à nouveau pour arrêter la lecture.</p>
+                    <p>Cliquez sur <strong>Lire</strong> sous le brouillon pour l’écouter. L’application utilise une voix Windows ou la voix française d’eSpeak NG sur Linux Mint. Cliquez à nouveau pour arrêter la lecture.</p>
                     <h2>Un brouillon à vérifier</h2>
                     <p>Le modèle peut oublier une information ou changer le sens. Comparez toujours le brouillon à la source : personnages, dates, chiffres, unités, conditions et questions.</p>
                     <p>Les contrôles automatiques aident à la relecture ; ils ne garantissent pas la fidélité du texte. Un texte FALC nécessite aussi la participation des personnes concernées à sa rédaction ou à sa relecture.</p>
                     <p><a href="https://falc.unapei.org/quest-ce-que-le-falc/les-regles-du-falc/">Consulter les règles du FALC de l’Unapei</a></p>
                 </section>
                 <section aria-labelledby="downloads" data-download-app="assistant-falc">
-                    <h2 id="downloads">Télécharger pour Windows</h2>
-                    <p><strong>Windows 10 ou 11, 64 bits.</strong> Installation dans votre compte, sans droits administrateur. Prévoyez au moins 8 Go de mémoire vive ; la rapidité dépend de votre ordinateur.</p>
+                    <h2 id="downloads">Télécharger Assistant FALC</h2>
+                    <p><strong>Windows 10 ou 11, 64 bits.</strong> Installation dans votre compte, sans droits administrateur.</p>
+                    <p><strong>Linux Mint 22, 64 bits (Intel ou AMD).</strong> Ouvrez le fichier <code>.deb</code> avec l’installateur de paquets.</p>
+                    <p>Prévoyez au moins 8 Go de mémoire vive pour utiliser Assistant FALC. La rapidité dépend de votre ordinateur.</p>
                     <p>L’installateur allégé inclut l’application et ses adaptations scolaires. <strong>Au premier lancement, un téléchargement supplémentaire d’environ 2,5 Go est nécessaire.</strong></p>
                     <p data-download-status role="status">Les fichiers disponibles sont en cours de chargement.</p>
                     <div data-current-release></div>
@@ -89,7 +91,10 @@
                         <li>Une fois le fichier vérifié, collez votre texte puis cliquez sur <strong>Reformuler</strong>.</li>
                     </ol>
                     <p><strong>Ensuite, tout fonctionne hors ligne.</strong> Vos textes sont traités sur votre ordinateur. Les mises à jour de l’application conservent le modèle déjà téléchargé.</p>
-                    <p>Sur un ordinateur de 16 Go de mémoire, le profil <strong>Rapide (16 Go)</strong> peut accélérer la reformulation. Le profil <strong>Économe (8 Go)</strong> est sélectionné au démarrage. Pour changer de profil, ouvrez <strong>Paramètres → Profil de performance</strong>.</p>
+                    <p>Sur un ordinateur de 16 Go de mémoire, le profil <strong>Rapide (16 Go)</strong> peut accélérer la reformulation. Pour choisir ce profil ou le profil <strong>Économe (8 Go)</strong>, ouvrez <strong>Paramètres → Profil de performance</strong>.</p>
+                    <h2>Utiliser Assistant FALC dans TAda sur Linux Mint</h2>
+                    <p>Terminez le téléchargement du modèle dans Assistant FALC, puis installez cette édition de TAda. Dans <strong>Réglages → Assistant FALC</strong>, cliquez sur <strong>Détecter l’installation</strong> et activez le pont. Vous pourrez expliquer un mot en contexte ou reformuler un passage depuis TAda.</p>
+                    <p><a href="https://github.com/frdefaye-blip/paon/releases/download/assistant-falc-v0.5.8-linux/Pont-TAda_0.8.2%2Bfalc.1_amd64.deb">Télécharger TAda avec le pont FALC pour Linux Mint (.deb)</a></p>
                     <p><a href="https://github.com/frdefaye-blip/paon/releases">Téléchargements et empreinte SHA-256 sur GitHub</a></p>
                     <noscript><p>Sans JavaScript, ouvrez le lien GitHub et choisissez la version Assistant FALC.</p></noscript>
                 </section>
