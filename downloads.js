@@ -256,7 +256,7 @@ async function loadDownloads(section) {
                 const name = asset.name.toLowerCase();
                 const extension = name.split('.').pop();
                 const format = `${assetPlatform(name) || 'archive'}-${extension}-${assetIsPortable(name) ? 'portable' : 'standard'}-${assetVariant(name)}`;
-                if (seenFormats.has(format)) {
+                if (seenFormats.has(format) || (section.dataset.downloadApp === 'tada' && extension === 'appimage')) {
                     olderAssets.push(asset);
                 } else {
                     seenFormats.add(format);
