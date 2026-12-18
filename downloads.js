@@ -384,7 +384,10 @@ async function loadDownloads(section) {
                     latestAssets.push(asset);
                 }
             }
-            currentGroups.push(...latestAssets.map(asset => ({ ...asset, release: item.release })));
+            const visibleAssets = section.dataset.downloadApp === 'tada'
+                ? latestAssets.filter(asset => !/[-_]sources(?:[-_][^.]+)?\.zip$/i.test(asset.name))
+                : latestAssets;
+            currentGroups.push(...visibleAssets.map(asset => ({ ...asset, release: item.release })));
             if (olderAssets.length) olderGroups.push(renderRelease(item.release, olderAssets));
         }
         current.replaceChildren(renderRelease({ name: 'Versions disponibles' }, currentGroups, true));
