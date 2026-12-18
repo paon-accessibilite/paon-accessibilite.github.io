@@ -214,6 +214,127 @@ function renderDownloadStatistics(available) {
     return details;
 }
 
+function appendReleaseNoteText(element, text, releaseUrl) {
+    // Release notes are external Markdown. Build only the elements we support.
+    const inline = /\[([^\]]+)\]\(([^\s)]+)\)|\*\*([^*]+)\*\*|`([^`]+)`|\*([^*]+)\*/g;
+    let offset = 0;
+    for (const match of text.matchAll(inline)) {
+        element.append(text.slice(offset, match.index));
+        const [, label, target, bold, code, emphasis] = match;
+        if (target) {
+            let url;
+            try {
+                url = new URL(target, releaseUrl);
+            } catch {
+                // Invalid Markdown links are displayed as text.
+            }
+            if (url?.protocol === 'https:' || url?.protocol === 'http:') {
+                const link = document.createElement('a');
+                link.href = url.href;
+                link.textContent = label;
+                element.append(link);
+            } else {
+                element.append(label);
+            }
+        } else {
+            const formatted = document.createElement(bold ? 'strong' : code ? 'code' : 'em');
+            formatted.textContent = bold || code || emphasis;
+            element.append(formatted);
+        }
+        offset = match.index + match[0].length;
+    }
+    element.append(text.slice(offset));
+}
+
+function appendReleaseNoteBody(container, release) {
+    const lines = (release.body || '').trim().split(/\r?\n/);
+    let list;
+    let technicalSection = false;
+    for (const rawLine of lines) {
+        const line = rawLine.trim();
+        const heading = line.match(/^(#{1,6})\s+(.+)$/);
+        const technicalLabel = /^(?:empreintes?|checksums?|sha[- ]?256|fichiers disponibles|fichiers publiés|téléchargements?)\b/i;
+        if (heading) technicalSection = technicalLabel.test(heading[2]);
+        if (technicalSection || technicalLabel.test(line) || /\b[a-f0-9]{64}\b/i.test(line)) continue;
+        if (!line || /^[-*_]{3,}$/.test(line)) {
+            list = null;
+            continue;
+        }
+        if (heading && (/^nouveautés\b/i.test(heading[2]) || (heading[1] === '#' && /\d+\.\d+/.test(heading[2])))) continue;
+
+        const item = line.match(/^([-*+]\s+|\d+[.)]\s+)(.+)$/);
+        if (item) {
+            const type = /^\d/.test(item[1]) ? 'ol' : 'ul';
+            if (list?.localName !== type) {
+                list = document.createElement(type);
+                container.append(list);
+            }
+            const entry = document.createElement('li');
+            appendReleaseNoteText(entry, item[2], release.html_url);
+            list.append(entry);
+        } else {
+            list = null;
+            const paragraph = document.createElement('p');
+            appendReleaseNoteText(paragraph, heading ? `**${heading[2]}**` : line, release.html_url);
+            container.append(paragraph);
+        }
+    }
+}
+
+function renderReleaseNotes(container, available, releasesPage) {
+    const byVersion = new Map();
+    for (const item of available) {
+        const version = item.release.tag_name.match(/\d+(?:\.\d+)+/)?.[0];
+        if (!version || item.release.prerelease) continue;
+        if (!byVersion.has(version)) byVersion.set(version, []);
+        byVersion.get(version).push(item);
+    }
+    const versionOrder = new Intl.Collator('fr', { numeric: true });
+    const versions = [...byVersion].sort(([a], [b]) => versionOrder.compare(b, a)).slice(0, 10);
+    if (!versions.length) return;
+
+    const platformNames = { windows: 'Windows', android: 'Android', linux: 'Linux', macos: 'macOS' };
+    const versionBlocks = versions.map(([version, items]) => {
+        const block = document.createElement('section');
+        block.className = 'release-note';
+        const title = document.createElement('h3');
+        title.textContent = `Version ${version}`;
+        block.append(title);
+        for (const { release, assets } of items) {
+            const platforms = new Set(assets.map(asset => platformNames[assetPlatform(asset.name)]).filter(Boolean));
+            const revision = release.tag_name.slice(release.tag_name.indexOf(version) + version.length).match(/-(?:linux-)?(\d+)$/)?.[1];
+            const label = [...platforms].join(' · ') || (release.name || release.tag_name);
+            const scope = document.createElement(items.length > 1 ? 'h4' : 'p');
+            scope.textContent = revision ? `${label} · Révision ${revision}` : label;
+            block.append(scope);
+            appendReleaseNoteBody(block, release);
+
+            if (release.html_url?.startsWith(`${releasesPage}/tag/`)) {
+                const source = document.createElement('p');
+                const link = document.createElement('a');
+                link.href = release.html_url;
+                link.textContent = 'Notes complètes sur GitHub';
+                link.setAttribute('aria-label', `Notes complètes sur GitHub pour ${release.name || release.tag_name}`);
+                source.append(link);
+                block.append(source);
+            }
+        }
+        return block;
+    });
+
+    container.replaceChildren(...versionBlocks.slice(0, 2));
+    if (versionBlocks.length < 3) return;
+    const history = document.createElement('details');
+    const summary = document.createElement('summary');
+    const show = `Afficher les nouveautés des ${versionBlocks.length} dernières versions`;
+    summary.textContent = show;
+    history.addEventListener('toggle', () => {
+        summary.textContent = history.open ? 'Masquer les versions plus anciennes' : show;
+    });
+    history.append(summary, ...versionBlocks.slice(2));
+    container.append(history);
+}
+
 async function loadDownloads(section) {
     const repository = applicationRepositories[section.dataset.downloadApp];
     const releasesUrl = repository ? `https://api.github.com/repos/${repository}/releases?per_page=100` : RELEASES_URL;
@@ -271,6 +392,9 @@ async function loadDownloads(section) {
         history.hidden = olderGroups.length === 0;
         section.querySelector('[data-download-statistics]')?.remove();
         history.after(renderDownloadStatistics(available));
+
+        const releaseNotes = document.querySelector('[data-release-notes]');
+        if (releaseNotes) renderReleaseNotes(releaseNotes, available, releasesPage);
     } catch {
         status.textContent = 'La liste des téléchargements est momentanément indisponible. Vous pouvez consulter les versions sur GitHub ci-dessous.';
     } finally {
